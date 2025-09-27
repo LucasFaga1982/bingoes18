@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bingo 1‑90 | Docentes Brown</title>
+  <meta name="description" content="Bingo 1‑90 con modo Manual y Aleatorio. Muestra bolilla gigante, tacha la grilla y lleva historial."/>
+  <style>
+    :root{
+      --bg:#f3efdc; /* crema */
+      --ink:#1e2a36; /* texto primario */
+      --primary:#24496e; /* azul DB */
+      --accent:#6c467e; /* violeta DB */
+      --warn:#da6863;  /* coral DB */
+      --muted:#8fa3b5;
+      --card:#ffffff;
+      --hit:#e8f0f7;
+      --done:#d7dde5;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 10% -10%, #ffffff 0%, var(--bg) 45%, var(--bg) 100%);
+      color:var(--ink);
+    }
+    .wrap{
+      max-width: 1100px; margin: 24px auto; padding: 16px; 
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px;
+    }
+    .title{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{
+      width:42px; height:42px; border-radius:50%; background: conic-gradient(from 210deg, var(--primary), var(--accent), var(--warn));
+      box-shadow: var(--shadow);
+    }
+    h1{font-size: clamp(22px, 2.2vw, 32px); margin:0; letter-spacing:.4px}
+    .subtitle{font-size:12px; color:var(--muted)}
+
+    .panel{
+      background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 16px;
+    }
+    .row{display:flex; gap:16px; flex-wrap:wrap}
+
+    /* CONTROLES */
+    .controls{display:flex; flex-wrap:wrap; align-items:center; gap:12px}
+    .seg{display:flex; background:#eaeff5; border-radius:999px; padding:4px}
+    .seg button{
+      border:0; background:transparent; padding:8px 14px; border-radius:999px; cursor:pointer; color:#3b556b; font-weight:600;
+    }
+    .seg button.active{
+      background:var(--primary); color:#fff; box-shadow:0 4px 12px rgba(36,73,110,.35);
+    }
+    .btn{
+      border:0; padding:10px 16px; border-radius:12px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer;
+      box-shadow:0 6px 16px rgba(36,73,110,.25); transition: transform .05s ease, opacity .2s ease;
+    }
+    .btn:active{ transform: translateY(1px) }
+    .btn[disabled]{ opacity:.5; cursor:not-allowed }
+
+    .ghost{background:#e8eef5; color:#274057; box-shadow:none}
+    .warn{background:var(--warn)}
+    .accent{background:var(--accent)}
+
+    .hint{font-size:13px; color:#5d7389}
+
+    /* BOLILLA GIGANTE */
+    .stage{
+      flex: 1 1 320px; min-width: 280px;
+      display:grid; place-items:center; padding:12px; position:relative;
+    }
+    .ball{
+      width: clamp(180px, 26vw, 320px); height: clamp(180px, 26vw, 320px); border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #fff 0%, #fff 40%, #f0f4f8 60%, #e1e9f2 100%);
+      border: 10px solid var(--primary);
+      display:grid; place-items:center; position:relative; isolation:isolate;
+      box-shadow: 0 20px 40px rgba(36,73,110,.25);
+      transition: transform .18s ease;
+    }
+    .ball.bump{ transform: scale(1.035) }
+    .ball .num{
+      font-size: clamp(84px, 10vw, 140px); font-weight:900; line-height:1; color:var(--primary);
+      text-shadow: 0 2px 0 #fff, 0 8px 24px rgba(0,0,0,.15);
+    }
+    .badge{ position:absolute; bottom:10px; right:10px; font-size:12px; background:#0000000d; padding:4px 8px; border-radius:999px }
+
+    /* GRID 1-90 */
+    .grid{
+      flex: 1 1 520px; min-width: 320px; display:grid; grid-template-columns: repeat(10, 1fr); gap:8px; padding:12px;
+    }
+    .cell{
+      user-select:none; -webkit-user-select:none; -moz-user-select:none;
+      display:grid; place-items:center; aspect-ratio:1/1; border-radius:12px; font-weight:800; font-size:18px;
+      background: linear-gradient(180deg, #ffffff, #f2f6fa); color:#274057; border:1px solid #e3e9ef; cursor:pointer;
+      transition: transform .06s ease, box-shadow .15s ease, background .2s ease, color .2s ease, opacity .2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .cell:hover{ box-shadow: 0 8px 18px rgba(0,0,0,.08) }
+    .cell:active{ transform: translateY(1px) scale(.995) }
+    .cell.done{
+      background: repeating-linear-gradient(135deg, #e6edf5 0 10px, #dde6f0 10px 20px);
+      color:#97a6b5; border-color:#d1dae5; text-decoration: line-through; opacity:.8;
+    }
+    .cell.disabled{ cursor:not-allowed; filter:grayscale(.25); opacity:.6 }
+
+    /* HISTORIAL */
+    .history{
+      margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    }
+    .chip{
+      display:inline-grid; place-items:center; min-width:36px; height:36px; padding:0 8px;
+      border-radius:999px; background:#ffffff; border:1px solid #d9e2ec; color:#365069; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,.06);
+    }
+
+    /* FOOT */
+    footer{margin-top:18px; display:flex; align-items:center; gap:10px; justify-content:space-between; color:#5b6c7a}
+    footer a{color:var(--primary); font-weight:700; text-decoration:none}
+
+    @media (max-width: 720px){
+      .grid{ gap:6px }
+      .cell{ font-size:16px }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Bingo 1‑90</h1>
+          <div class="subtitle">Modo Manual o Aleatorio • Bolilla gigante • Grilla con tachado • Historial</div>
+        </div>
+      </div>
+      <div class="controls panel">
+        <div class="seg" role="tablist" aria-label="Selector de modo">
+          <button id="mode-manual" class="active" role="tab" aria-selected="true">Manual</button>
+          <button id="mode-random" role="tab" aria-selected="false">Aleatorio</button>
+        </div>
+        <button id="btn-next" class="btn" title="Siguiente (Espacio)" disabled>⏭️ Siguiente</button>
+        <button id="btn-reset" class="btn ghost" title="Reiniciar">🔄 Reiniciar</button>
+        <button id="btn-full" class="btn accent" title="Pantalla completa">⛶ Pantalla completa</button>
+      </div>
+    </header>
+
+    <div class="row">
+      <section class="stage panel" aria-live="polite" aria-atomic="true">
+        <div id="ball" class="ball" aria-label="Bolilla">
+          <div id="ballNum" class="num">–</div>
+          <div id="badge" class="badge">Listo para empezar</div>
+        </div>
+      </section>
+
+      <section class="panel" style="flex:1 1 520px">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px">
+          <strong>Grilla 1‑90</strong>
+          <div class="hint" id="hint">Modo Manual: tocá un número</div>
+        </div>
+        <div id="grid" class="grid" role="grid" aria-label="Números del 1 al 90"></div>
+        <details style="margin-top:6px">
+          <summary style="cursor:pointer; font-weight:700; color:#274057">Historial</summary>
+          <div id="history" class="history" aria-live="polite"></div>
+        </details>
+      </section>
+    </div>
+
+    <footer>
+      <div>Colores Docentes Brown • Accesible y responsive • Atajos: <kbd>Espacio</kbd> = Siguiente (Aleatorio), <kbd>F</kbd> = Pantalla completa</div>
+      <div><a href="https://github.com/" target="_blank" rel="noopener">Listo para GitHub Pages</a></div>
+    </footer>
+  </div>
+
+  <script>
+  (function(){
+    const grid = document.getElementById('grid');
+    const historyEl = document.getElementById('history');
+    const ball = document.getElementById('ball');
+    const ballNum = document.getElementById('ballNum');
+    const badge = document.getElementById('badge');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+    const btnFull = document.getElementById('btn-full');
+    const hint = document.getElementById('hint');
+    const modeManual = document.getElementById('mode-manual');
+    const modeRandom = document.getElementById('mode-random');
+
+    const STATE = {
+      mode: 'manual',       // 'manual' | 'random'
+      drawn: new Set(),     // números ya salidos
+      last: null            // último número mostrado
+    };
+
+    // Construir grilla 1-90
+    for(let n=1;n<=90;n++){
+      const c = document.createElement('button');
+      c.className = 'cell';
+      c.textContent = n;
+      c.setAttribute('role','gridcell');
+      c.setAttribute('aria-label', `Número ${n}`);
+      c.dataset.n = String(n);
+      c.addEventListener('click', ()=> onCellClick(n, c));
+      grid.appendChild(c);
+    }
+
+    function onCellClick(n, cell){
+      if(STATE.mode !== 'manual') return; // sólo en manual
+      if(STATE.drawn.has(n)) return;      // ya salido
+      reveal(n);
+    }
+
+    function reveal(n){
+      STATE.drawn.add(n);
+      STATE.last = n;
+      // UI: bolilla
+      ball.classList.remove('bump');
+      void ball.offsetWidth; // reflow para reiniciar animación
+      ball.classList.add('bump');
+      ballNum.textContent = n;
+      badge.textContent = `${STATE.drawn.size}/90 sorteados`;
+      // UI: tildar en grilla
+      const cell = grid.querySelector(`.cell[data-n="${n}"]`);
+      if(cell){
+        cell.classList.add('done');
+        cell.setAttribute('aria-disabled','true');
+      }
+      // UI: historial
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = n;
+      historyEl.prepend(chip);
+
+      // Estado de botones
+      syncButtons();
+    }
+
+    function nextRandom(){
+      const remaining = [];
+      for(let i=1;i<=90;i++) if(!STATE.drawn.has(i)) remaining.push(i);
+      if(remaining.length === 0){
+        badge.textContent = '¡No quedan números!';
+        btnNext.disabled = true;
+        return;
+      }
+      const idx = Math.floor(Math.random()*remaining.length);
+      reveal(remaining[idx]);
+    }
+
+    function resetAll(){
+      STATE.drawn.clear();
+      STATE.last = null;
+      ballNum.textContent = '–';
+      badge.textContent = 'Listo para empezar';
+      historyEl.innerHTML = '';
+      grid.querySelectorAll('.cell').forEach(c=>{
+        c.classList.remove('done');
+        c.removeAttribute('aria-disabled');
+      });
+      syncButtons();
+    }
+
+    function setMode(mode){
+      STATE.mode = mode;
+      modeManual.classList.toggle('active', mode==='manual');
+      modeManual.setAttribute('aria-selected', String(mode==='manual'));
+      modeRandom.classList.toggle('active', mode==='random');
+      modeRandom.setAttribute('aria-selected', String(mode==='random'));
+      hint.textContent = mode==='manual' ? 'Modo Manual: tocá un número' : 'Modo Aleatorio: presioná Siguiente o la barra espaciadora';
+      syncButtons();
+    }
+
+    function syncButtons(){
+      if(STATE.mode === 'manual'){
+        btnNext.disabled = true; // en manual no hace nada
+      } else {
+        btnNext.disabled = (STATE.drawn.size >= 90);
+      }
+    }
+
+    // Eventos UI
+    btnNext.addEventListener('click', ()=>{
+      if(STATE.mode === 'random') nextRandom();
+    });
+    btnReset.addEventListener('click', resetAll);
+    btnFull.addEventListener('click', ()=>{
+      if(!document.fullscreenElement){
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    });
+    modeManual.addEventListener('click', ()=> setMode('manual'));
+    modeRandom.addEventListener('click', ()=> setMode('random'));
+
+    // Atajos de teclado
+    window.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space'){
+        if(STATE.mode==='random' && !btnNext.disabled){
+          e.preventDefault(); nextRandom();
+        }
+      }
+      if(e.key.toLowerCase() === 'f'){
+        e.preventDefault(); btnFull.click();
+      }
+    });
+
+    // Inicio
+    setMode('manual');
+  })();
+  </script>
+</body>
+</html>
